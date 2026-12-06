@@ -209,7 +209,7 @@ setTimeout(function(){if(!window.__vsLoaded)box("Still loading after 45 seconds.
 </head>
 <body>
 <script>window.__vsStage="top of page loaded"</script>
-<div id="boot" style="position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0a1d13;color:#fff;font:600 1.1rem system-ui,sans-serif;text-align:center;padding:20px"><div style="width:42px;height:42px;border:4px solid #ffffff33;border-top-color:#ff7a93;border-radius:50%;animation:bootspin 1s linear infinite"></div>Loading vs… <span style="font-weight:400;font-size:.8rem;opacity:.5">build 02-Dec-X</span><span style="font-weight:400;font-size:.9rem;opacity:.7">Slow connection? Give it a few seconds.</span><span id="bootT" style="font-weight:400;font-size:.85rem;opacity:.6"></span></div>
+<div id="boot" style="position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0a1d13;color:#fff;font:600 1.1rem system-ui,sans-serif;text-align:center;padding:20px"><div style="width:42px;height:42px;border:4px solid #ffffff33;border-top-color:#ff7a93;border-radius:50%;animation:bootspin 1s linear infinite"></div>Loading vs… <span style="font-weight:400;font-size:.8rem;opacity:.5">build 02-Dec-Y</span><span style="font-weight:400;font-size:.9rem;opacity:.7">Slow connection? Give it a few seconds.</span><span id="bootT" style="font-weight:400;font-size:.85rem;opacity:.6"></span></div>
 <div class="intro wait" id="intro" aria-hidden="true">
   <div class="stage">
     <div class="sw l"><svg viewBox="0 0 320 60"><polygon points="92,22 300,26 318,30 300,34 92,38" fill="#e6ebff" stroke="#9fb0ff" stroke-width="2"/><rect x="78" y="8" width="14" height="44" rx="3" fill="#6f85ff"/><rect x="24" y="25" width="54" height="10" fill="#3a4cc7"/><circle cx="18" cy="30" r="9" fill="#6f85ff"/></svg></div>
@@ -359,12 +359,18 @@ setTimeout(function(){if(!window.__vsLoaded)box("Still loading after 45 seconds.
     <div class="row"><input id="rainText" maxlength="30" placeholder="Type emojis, like 🍌" aria-label="Emojis for the rain"><button class="btn primary" id="fxRainC">🌧 Rain</button></div>
     <h3 style="margin:16px 0 8px">More powers</h3>
     <div class="row"><button class="btn" id="fxBlack">🌑 Lights out</button><button class="btn" id="fxFake">🚫 Fake ban prank</button><button class="btn" id="fxGlitch">📺 Glitch</button><button class="btn" id="fxInvert">🌗 Invert</button><button class="btn" id="fxSpin">🌀 Spin</button><button class="btn" id="fxBliz">🌨 Blizzard</button><button class="btn" id="fxSanta">🎅 Santa</button><button class="btn" id="lockVotes">🔒 Lock voting</button><button class="btn" id="lockChat">🔒 Lock chat</button></div>
-    <h3 style="margin:16px 0 8px">🔥 Roast battle</h3>
-    <div class="row"><input id="ruFilter" placeholder="Filter accounts by name" aria-label="Filter accounts"></div>
-    <div class="row" style="margin-top:8px"><div style="flex:1"><label for="ru1">Player 1</label><select id="ru1"></select></div><div style="flex:1"><label for="ru2">Player 2</label><select id="ru2"></select></div></div>
-    <div class="row" style="margin-top:8px"><input id="ruMin" type="number" min="1" max="120" placeholder="Minutes (optional)" aria-label="Roast minutes"><button class="btn primary" id="roastStart">▶ Start roast</button></div>
+    <h3 style="margin:16px 0 8px">👥 Accounts and roast matches</h3>
+    <div class="row"><input id="acctSearch" placeholder="🔎 Search accounts by name" aria-label="Search accounts"></div>
+    <p class="pill" id="acctCount" style="margin:6px 0"></p>
+    <div id="acctList" class="chatbox" style="max-height:32vh"></div>
+    <div class="card" style="margin-top:10px;padding:12px">
+      <b>Match</b>
+      <p id="matchBox" style="margin:6px 0">Tap P1 and P2 on two accounts.</p>
+      <div class="row"><input id="ruMin" type="number" min="1" max="120" placeholder="Minutes (optional)" aria-label="Roast minutes"><button class="btn" id="matchRand">🎲 Random pair</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn primary" id="roastStart">▶ Start roast</button><button class="btn" id="matchClear">Clear picks</button></div>
+    </div>
     <div class="row" style="margin-top:8px"><button class="btn danger" id="roastEnd">⏹ End and crown winner</button><button class="btn" id="roastClear">🧹 Clear roast</button></div>
-    <p class="pill" style="margin:6px 0">Accounts show up here after they log in on this version.</p>
+    <p class="pill" style="margin:6px 0">This list has everyone who has logged in, voted, posted or got a title since this version. Firebase's Authentication page lists every account ever made.</p>
     <h3 style="margin:16px 0 8px">Clean up</h3>
     <div class="row" style="margin-top:10px"><button class="btn danger" id="clrChat">Clear chat</button><button class="btn danger" id="clrViews">Clear views</button></div>
     <h3 style="margin:16px 0 8px">Banned users and appeals</h3><div id="banList"></div>
@@ -592,7 +598,7 @@ function render(){
     if(document.activeElement!==$("eA")&&document.activeElement!==$("eB")){$("eA").value=names[0];$("eB").value=names[1]}
     renderVoters();
   }
-  renderViews();renderChat();renderPrev();renderBans();renderRoast();renderMod();renderPins();
+  renderViews();renderChat();renderPrev();renderBans();renderRoast();renderMod();renderAccounts();renderPins();
 }
 function renderVoters(){
   var box=$("voterList");
@@ -1431,19 +1437,56 @@ function attachUsers(){
   onSnapshot(collection(fs,"users"),function(s){usersList=[];s.forEach(function(d){var x=d.data();x.uid=d.id;usersList.push(x)});fillUsers()},function(){});
 }
 function nameOf(u){var f=usersList.filter(function(x){return x.uid===u})[0];return f?(f.name||"User"):"User"}
-function fillUsers(){
-  var q=($("ruFilter").value||"").toLowerCase(),a=$("ru1"),b=$("ru2"),v1=a.value,v2=b.value;
-  var list=usersList.filter(function(u){return !q||String(u.name||"").toLowerCase().indexOf(q)>=0}).sort(function(p,q2){return String(p.name||"").toLowerCase()<String(q2.name||"").toLowerCase()?-1:1});
-  var opts=list.map(function(u){return '<option value="'+esc(u.uid)+'">'+esc(u.name||"User")+'</option>'}).join("");
-  a.innerHTML=opts;b.innerHTML=opts;
-  if(v1)a.value=v1;
-  if(v2)b.value=v2;else if(b.options.length>1)b.selectedIndex=1;
+function fillUsers(){renderAccounts()}
+function allAccounts(){
+  var m={};
+  function add(uid,name){if(!uid||uid==="anon")return;var a=m[uid]||(m[uid]={uid:uid,name:""});if(name&&!a.name)a.name=name}
+  usersList.forEach(function(u){add(u.uid,u.name)});
+  Object.keys(votes).forEach(function(k){add(k,votes[k].name)});
+  chat.forEach(function(c){add(c.uid,c.by)});
+  views.forEach(function(v){add(v.uid,v.by)});
+  Object.keys(metas).forEach(function(k){add(metas[k].uid,metas[k].name)});
+  Object.keys(titles).forEach(function(k){add(k,titles[k].name)});
+  modsList.forEach(function(x){add(x.uid,x.name)});
+  bansList.forEach(function(x){add(x.uid,x.name)});
+  mutesList.forEach(function(x){add(x.uid,x.name)});
+  return Object.keys(m).map(function(k){return m[k]});
 }
-$("ruFilter").oninput=fillUsers;
+var pick1=null,pick2=null,acctShown=[],acctFiltered=[];
+function renderAccounts(){
+  if(!isAdmin||!adminOpen)return;
+  var q=($("acctSearch").value||"").trim().toLowerCase(),toks=q?q.split(/\s+/):[],all=allAccounts(),muted={},modSet={},banSet={};
+  mutesList.forEach(function(x){if(x.until>Date.now())muted[x.uid]=1});
+  modsList.forEach(function(x){modSet[x.uid]=1});
+  bansList.forEach(function(x){banSet[x.uid]=1});
+  acctFiltered=all.filter(function(a){var n=(a.name||"User").toLowerCase();return toks.every(function(t){return n.indexOf(t)>=0})}).sort(function(a,b){return (a.name||"~").toLowerCase()<(b.name||"~").toLowerCase()?-1:1});
+  acctShown=acctFiltered.slice(0,60);
+  $("acctCount").textContent=acctFiltered.length+" of "+all.length+" accounts"+(acctFiltered.length>60?" (showing the first 60, type to narrow it down)":"");
+  $("acctList").innerHTML=acctShown.length?acctShown.map(function(a,i){
+    var tags=(modSet[a.uid]?" 🛡":"")+(banSet[a.uid]?" 🚫":"")+(muted[a.uid]?" 🔇":"")+(roast&&(roast.p1uid===a.uid||roast.p2uid===a.uid)?" 🔥":"");
+    return '<div class="view"><div><p>'+esc(a.name||"User")+tags+'</p></div><button class="btn small'+(pick1&&pick1.uid===a.uid?" primary":"")+'" data-p1="'+i+'">P1</button><button class="btn small'+(pick2&&pick2.uid===a.uid?" primary":"")+'" data-p2="'+i+'">P2</button></div>';
+  }).join(""):'<p class="empty">No accounts match.</p>';
+  $("matchBox").textContent="Player 1: "+(pick1?(pick1.name||"User"):"not picked")+"   vs   Player 2: "+(pick2?(pick2.name||"User"):"not picked");
+}
+$("acctSearch").oninput=renderAccounts;
+$("acctList").onclick=function(e){
+  var a=e.target.getAttribute&&e.target.getAttribute("data-p1"),b=e.target.getAttribute&&e.target.getAttribute("data-p2");
+  if(a!==null&&a!==undefined&&acctShown[+a]){pick1=acctShown[+a];if(pick2&&pick2.uid===pick1.uid)pick2=null;renderAccounts()}
+  else if(b!==null&&b!==undefined&&acctShown[+b]){pick2=acctShown[+b];if(pick1&&pick1.uid===pick2.uid)pick1=null;renderAccounts()}
+};
+$("matchClear").onclick=function(){pick1=null;pick2=null;renderAccounts()};
+$("matchRand").onclick=function(){
+  var bans={};bansList.forEach(function(x){bans[x.uid]=1});
+  var pool=acctFiltered.filter(function(a){return !bans[a.uid]});
+  if(pool.length<2){toast("Need at least two accounts in the list");return}
+  var i=Math.floor(Math.random()*pool.length),j;do{j=Math.floor(Math.random()*pool.length)}while(j===i);
+  pick1=pool[i];pick2=pool[j];renderAccounts();
+};
 $("roastStart").onclick=async function(){
-  var u1=$("ru1").value,u2=$("ru2").value,m=parseInt($("ruMin").value,10);
-  if(!u1||!u2||u1===u2){toast("Pick two different players");return}
-  try{await setDoc(doc(fs,"roast","current"),{battle:String(Date.now()),status:"live",p1uid:u1,p1name:nameOf(u1),p2uid:u2,p2name:nameOf(u2),endsAt:m>0?Date.now()+m*60000:null,ts:serverTimestamp()});toast("🔥 Roast started")}catch(x){adminFail(x)}
+  var m=parseInt($("ruMin").value,10);
+  if(!pick1||!pick2||pick1.uid===pick2.uid){toast("Pick two different accounts first");return}
+  var n1=pick1.name||"User",n2=pick2.name||"User";
+  try{await setDoc(doc(fs,"roast","current"),{battle:String(Date.now()),status:"live",p1uid:pick1.uid,p1name:n1,p2uid:pick2.uid,p2name:n2,endsAt:m>0?Date.now()+m*60000:null,ts:serverTimestamp()});toast("🔥 Roast started: "+n1+" vs "+n2);pick1=null;pick2=null;renderAccounts()}catch(x){adminFail(x)}
 };
 async function endRoast(){
   if(!roast||roast.status!=="live")return;
